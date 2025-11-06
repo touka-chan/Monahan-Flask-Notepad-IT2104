@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}Verify OTP - Profile Update{% endblock %}
+
+{% block content %}
+<!-- Main container for OTP verification -->
+<div class="login-container">
+    <!-- Header with title and subtitle -->
+    <div class="forgot-header">
+        <h2>Verify Profile Update</h2>
+        <p class="forgot-subtitle">Enter the 6-digit code to confirm your profile changes</p>
+    </div>
+
+    <!-- Display session info like username, OTP, and timer -->
+    <div class="session-info">
+        <h4>Profile Update Session:</h4>
+        <p>Username: {{ current_username }}</p>
+        <p>OTP: {{ otp_display }}</p>
+        <p>Time Consumed: <span id="time-consumed">{{ time_consumed }}</span></p>
+        <p>Time Remaining: <span id="time-remaining">{{ time_remaining }}</span></p>
+    </div>
+
+    <!-- OTP input form -->
+    <form method="post" class="login-form" id="otp-form">
+        <input type="hidden" name="current_username" value="{{ current_username }}">
+        
+        <!-- Input for 6-digit OTP -->
+        <div class="input-group">
+            <input type="text" id="otp" name="otp" placeholder="Enter 6-digit code" required maxlength="6" pattern="[0-9]{6}">
+        </div>
+        
+        <!-- Buttons for cancel or submit -->
+        <div class="form-actions">
+            <button type="button" class="secondary-btn" onclick="goBackToProfile()">
+                Cancel Update
+            </button>
+            <button type="submit" class="btn-login">
+                Verify & Update Profile
+            </button>
+        </div>
+    </form>
+
+    <!-- Link back to profile page -->
+    <div class="login-links">
+        <p><a href="{{ url_for('main.profile') }}">← Back to Profile</a></p>
+    </div>
+</div>
+
+<!-- JavaScript for timer, OTP input, and form submission -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const timeConsumedElement = document.getElementById('time-consumed');
+    const timeRemainingElement = document.getElementById('time-remaining');
+    const otpInput = document.getElementById('otp');
+    const otpForm = document.getElementById('otp-form');
+
+    const initialTimeRemaining = "{{ time_remaining }}";
+    const initialTimeConsumed = "{{ time_consumed }}"; 
+
+    // Convert "mm:ss" string to total seconds
+    function timeToSeconds(timeStr) {
+        if (!timeStr) return 180; // default 3 minutes
+        const [minutes, seconds] = timeStr.split(':').map(Number);
+        return minutes * 60 + seconds;
+    }
+    
+    let remainingSeconds = timeToSeconds(initialTimeRemaining);
+    const totalSeconds = 180; // 3 minutes
+
+    // Update timer every second
+    function updateTimer() {
+        if (remainingSeconds <= 0) {
+            timeConsumedElement.textContent = '03:00';
+            timeRemainingElement.textContent = '00:00';
+            timeRemainingElement.style.color = '#dc3545';
+
+            // Redirect to profile page after time expires
+            setTimeout(function() {
+                window.location.href = "{{ url_for('main.profile') }}";
+            }, 1000);
+            return;
+        }
+
+        // Update consumed time
+        const timeConsumedSeconds = totalSeconds - remainingSeconds;
+        const consumedMinutes = Math.floor(timeConsumedSeconds / 60);
+        const consumedSeconds = timeConsumedSeconds % 60;
+        timeConsumedElement.textContent = 
+            `${consumedMinutes.toString().padStart(2,'0')}:${consumedSeconds.toString().padStart(2,'0')}`;
+
+        // Update remaining time
+        const remainingMinutes = Math.floor(remainingSeconds / 60);
+        const remainingSecs = remainingSeconds % 60;
+        timeRemainingElement.textContent = 
+            `${remainingMinutes.toString().padStart(2,'0')}:${remainingSecs.toString().padStart(2,'0')}`;
+
+        // Change color as time runs out
+        if (remainingSeconds < 60) {
+            timeRemainingElement.style.color = '#dc3545'; // red
+        } else if (remainingSeconds < 120) {
+            timeRemainingElement.style.color = '#ffc107'; // yellow
+        } else {
+            timeRemainingElement.style.color = ''; // default
+        }
+
+        remainingSeconds--;
+    }
+
+    // Form submission validation
+    otpForm.addEventListener('submit', function(e) {
+        const otpValue = otpInput.value.trim();
+        if (otpValue.length !== 6) {
+            e.preventDefault();
+            alert('Please enter a valid 6-digit OTP code.');
+            otpInput.focus();
+            return;
+        }
+        
+        const submitBtn = otpForm.querySelector('.btn-login');
+        submitBtn.innerHTML = 'Verifying...';
+        submitBtn.disabled = true;
+    });
+
+    // Auto-submit when 6 digits entered
+    otpInput.addEventListener('input', function() {
+        this.value = this.value.replace(/[^0-9]/g, '');
+        if (this.value.length === 6) {
+            otpForm.submit();
+        }
+    });
+
+    otpInput.focus();
+
+    // Initialize timer on page load
+    function initialize() {
+        timeConsumedElement.textContent = initialTimeConsumed;
+        timeRemainingElement.textContent = initialTimeRemaining;
+        updateTimer();
+        const timerInterval = setInterval(updateTimer, 1000);
+
+        window.addEventListener('beforeunload', function() {
+            clearInterval(timerInterval);
+        });
+    }
+    
+    initialize();
+});
+
+// Cancel button confirmation
+function goBackToProfile() {
+    if (confirm('Are you sure you want to cancel the profile update? All changes will be lost.')) {
+        window.location.href = "{{ url_for('main.profile') }}";
+    }
+}
+</script>
+
+<!-- Simple styles for buttons -->
+<style>
+.form-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.secondary-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 6px;
+    background: #6c757d;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+.secondary-btn:hover {
+    background: #5a6268;
+}
+
+.btn-login {
+    flex: 2;
+    padding: 12px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #4facfe, #00f2fe);
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-login:hover {
+    transform: translateY(-2px);
+}
+
+@media (max-width: 480px) {
+    .form-actions {
+        flex-direction: column;
+    }
+}
+</style>
+
+<!-- Link to external OTP CSS -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/otp.css') }}">
+{% endblock %}

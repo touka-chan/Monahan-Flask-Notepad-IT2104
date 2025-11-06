@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Notepad{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/login/register.css">
+</head>
+<body>
+
+  <!-- dark/light toggle -->
+  <div class="toggle-mode" onclick="toggleDarkMode()" title="Toggle Dark Mode">
+    <span class="toggle-icon">🌙</span>
+  </div>
+
+  <!-- flash messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-popups">
+        {% for category, message in messages %}
+          <div class="flash-popup flash-{{ category }}">
+            <div class="flash-content">
+              <span class="flash-message">{{ message }}</span>
+              <button class="flash-close" onclick="this.closest('.flash-popup').remove()">×</button>
+            </div>
+          </div>    
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- content -->
+  {% block content %}{% endblock %}
+
+  <script src="{{ url_for('static', filename='js/base.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - Notes App</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+    <style>
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .confirmation-modal {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            max-width: 400px;
+            width: 90%;
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .modal-overlay.active .confirmation-modal {
+            transform: translateY(0);
+        }
+
+        .confirmation-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 600;
+        }
+
+        .confirmation-message {
+            margin-bottom: 24px;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        .confirmation-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .cancel-confirmation-btn {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .cancel-confirmation-btn:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .confirm-edit-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .confirm-edit-btn:hover {
+            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <!-- Toast Notification Container -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="toast show {{ category }}" id="toast">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Custom Toast for No Changes -->
+    <div class="toast" id="noChangesToast" style="display: none;">
+        No changes were made to your profile.
+    </div>
+
+    <div class="profile-container">
+        <!-- navigation sidebar -->
+        <nav class="user-nav">
+            <div class="user-info">
+                <div class="profile-header">
+                    <h1 class="profile-title">
+                        <span class="profile-logo">👤</span>
+                        My Profile
+                    </h1>
+                </div>
+            </div>
+
+            <!-- navigation links -->
+            <div class="nav-links">
+                <a href="{{ url_for('main.home') }}" class="nav-link" title="Back to home">
+                    <span class="nav-icon">📝</span>
+                    Home
+                </a>
+                <a href="{{ url_for('main.archive') }}" class="nav-link" title="View archived notes">
+                    <span class="nav-icon">📁</span>
+                    Archive
+                </a>
+                <a href="#" class="nav-link logout" title="Logout from your account" onclick="showLogoutConfirmation(event)">
+                    <span class="nav-icon">🚪</span>
+                    Logout
+                </a>
+            </div>
+        </nav>
+
+        <!-- main profile content -->
+        <div class="profile-content">
+            <!-- profile form card -->
+            <div class="profile-card">
+                <div class="card-header">
+                    <div class="header-icon">👤</div>
+                    <h3>Personal Information</h3>
+                </div>
+                
+                <!-- profile update form -->
+                <form method="post" class="profile-form" id="profileForm">
+                    <!-- basic details section -->
+                    <div class="form-section">
+                        <h4 class="section-title">Basic Details</h4>
+                        <div class="form-grid">
+                            <!-- first name input -->
+                            <div class="input-group">
+                                <label for="first_name" class="input-label">First Name *</label>
+                                <input type="text" id="first_name" name="first_name" 
+                                       value="{{ user.first_name }}" class="modern-input" required>
+                                <div class="input-hint">Your legal first name</div>
+                            </div>
+                            
+                            <!-- middle name input -->
+                            <div class="input-group">
+                                <label for="middle_name" class="input-label">Middle Name</label>
+                                <input type="text" id="middle_name" name="middle_name" 
+                                       value="{{ user.middle_name }}" class="modern-input">
+                                <div class="input-hint">Optional middle name</div>
+                            </div>
+                            
+                            <!-- last name input -->
+                            <div class="input-group">
+                                <label for="last_name" class="input-label">Last Name *</label>
+                                <input type="text" id="last_name" name="last_name" 
+                                       value="{{ user.last_name }}" class="modern-input" required>
+                                <div class="input-hint">Your family name</div>
+                            </div>
+                            
+                            <!-- date of birth input -->
+                            <div class="input-group">
+                                <label for="dob" class="input-label">Date of Birth *</label>
+                                <input type="date" id="dob" name="dob" 
+                                       value="{{ user.dob }}" class="modern-input" required
+                                       onchange="calculateAge()">
+                                <div class="input-hint">YYYY-MM-DD format</div>
+                                <!-- age display -->
+                                <div class="age-display" id="ageDisplay">
+                                    {% if user.age %}
+                                        {{ user.age }} years old
+                                    {% else %}
+                                        Select your date of birth
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- contact information section -->
+                    <div class="form-section">
+                        <h4 class="section-title">Contact Information</h4>
+                        <div class="form-grid">
+                            <!-- phone number input -->
+                            <div class="input-group">
+                                <label for="contact" class="input-label">Phone Number *</label>
+                                <div class="input-with-prefix">
+                                    <span class="prefix">+63</span>
+                                    <input type="tel" id="contact" name="contact" 
+                                           value="{{ user.contact }}" class="modern-input" required
+                                           maxlength="10" pattern="[0-9]{10}" placeholder="9123456789">
+                                </div>
+                                <div class="input-hint">10-digit Philippine number starting with 9</div>
+                            </div>
+                            
+                            <!-- email input -->
+                            <div class="input-group">
+                                <label for="email" class="input-label">Email Address *</label>
+                                <input type="email" id="email" name="email" 
+                                       value="{{ user.email }}" class="modern-input" required>
+                                <div class="input-hint">Your active email address</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- address information section -->
+                    <div class="form-section">
+                        <h4 class="section-title">Address Information</h4>
+                        <div class="form-grid">
+                            <!-- province dropdown -->
+                            <div class="input-group">
+                                <label for="province" class="input-label">Province *</label>
+                                <select id="province" name="province" class="modern-input" required onchange="loadCities()">
+                                    <option value="">Select Province</option>
+                                    <option value="Metro Manila" {% if user.address.province == 'Metro Manila' %}selected{% endif %}>Metro Manila</option>
+                                    <option value="Laguna" {% if user.address.province == 'Laguna' %}selected{% endif %}>Laguna</option>
+                                    <option value="Cavite" {% if user.address.province == 'Cavite' %}selected{% endif %}>Cavite</option>
+                                    <option value="Batangas" {% if user.address.province == 'Batangas' %}selected{% endif %}>Batangas</option>
+                                    <option value="Rizal" {% if user.address.province == 'Rizal' %}selected{% endif %}>Rizal</option>
+                                    <option value="Quezon" {% if user.address.province == 'Quezon' %}selected{% endif %}>Quezon</option>
+                                    <option value="Bulacan" {% if user.address.province == 'Bulacan' %}selected{% endif %}>Bulacan</option>
+                                    <option value="Pampanga" {% if user.address.province == 'Pampanga' %}selected{% endif %}>Pampanga</option>
+                                    {% if user.address.province and user.address.province not in ['Metro Manila', 'Laguna', 'Cavite', 'Batangas', 'Rizal', 'Quezon', 'Bulacan', 'Pampanga'] %}
+                                    <option value="{{ user.address.province }}" selected>{{ user.address.province }}</option>
+                                    {% endif %}
+                                </select>
+                                <div class="input-hint">Select your province</div>
+                            </div>
+                            
+                            <!-- city dropdown -->
+                            <div class="input-group">
+                                <label for="city" class="input-label">City/Municipality *</label>
+                                <select id="city" name="city" class="modern-input" required onchange="loadBarangays()">
+                                    <option value="">Select City/Municipality</option>
+                                    {% if user.address.city %}
+                                        <option value="{{ user.address.city }}" selected>{{ user.address.city }}</option>
+                                    {% endif %}
+                                </select>
+                                <div class="input-hint">Select your city or municipality</div>
+                            </div>
+                            
+                            <!-- barangay dropdown -->
+                            <div class="input-group">
+                                <label for="barangay" class="input-label">Barangay *</label>
+                                <select id="barangay" name="barangay" class="modern-input" required onchange="updateZipCode()">
+                                    <option value="">Select Barangay</option>
+                                    {% if user.address.barangay %}
+                                        <option value="{{ user.address.barangay }}" selected>{{ user.address.barangay }}</option>
+                                    {% endif %}
+                                </select>
+                                <div class="input-hint">Select your barangay</div>
+                            </div>
+
+                            <!-- zip code display -->
+                            <div class="input-group">
+                                <label for="zip_code" class="input-label">ZIP Code</label>
+                                <input type="text" id="zip_code" name="zip_code"
+                                    value="{{ user.address.zip_code }}" class="modern-input"
+                                    placeholder="Auto-filled ZIP Code" readonly>
+                                <div class="input-hint">Automatically calculated based on city</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- form action buttons -->
+                    <div class="form-actions">
+                        <button type="button" class="secondary-btn" onclick="showResetConfirmation()">
+                            <span class="btn-icon">🔄</span>
+                            Reset Changes
+                        </button>
+                        <button type="button" class="primary-btn" onclick="checkForChanges()">
+                            <span class="btn-icon">✓</span>
+                            Update Profile
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- account summary sidebar -->
+            <div class="sidebar-card">
+                <div class="sidebar-header">
+                    <div class="sidebar-icon">📊</div>
+                    <h4>Account Summary</h4>
+                </div>
+                <div class="sidebar-content">
+                    <!-- username display -->
+                    <div class="stat-item">
+                        <span class="stat-label">Username</span>
+                        <span class="stat-value">{{ user.username }}</span>
+                    </div>
+                    <!-- member since date -->
+                    <div class="stat-item">
+                        <span class="stat-label">Member Since</span>
+                        <span class="stat-value">{{ user.created_at_formatted }}</span>
+                    </div>
+                    <!-- account status -->
+                    <div class="stat-item">
+                        <span class="stat-label">Account Status</span>
+                        <span class="stat-value status-active">Active</span>
+                    </div>
+                    <!-- address summary -->
+                    <div class="stat-item">
+                        <span class="stat-label">Address</span>
+                        <span class="stat-value">
+                            {% if user.address.barangay and user.address.city and user.address.province %}
+                                {{ user.address.barangay }}, {{ user.address.city }}, {{ user.address.province }}
+                            {% else %}
+                                Not set
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Update Profile Confirmation Modal -->
+    <div id="updateConfirmationModal" class="modal-overlay">
+        <div class="confirmation-modal">
+            <h2 class="confirmation-title">
+                <span>⚠️</span>
+                Confirm Profile Update
+            </h2>
+            <p class="confirmation-message">
+                Are you sure you want to update your profile information? These changes will be saved immediately.
+            </p>
+            <div class="confirmation-actions">
+                <button class="cancel-confirmation-btn" onclick="hideUpdateConfirmation()">Cancel</button>
+                <button class="confirm-edit-btn" onclick="submitProfileForm()">Update Profile</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reset Changes Confirmation Modal -->
+    <div id="resetConfirmationModal" class="modal-overlay">
+        <div class="confirmation-modal">
+            <h2 class="confirmation-title">
+                <span>⚠️</span>
+                Confirm Reset Changes
+            </h2>
+            <p class="confirmation-message">
+                Are you sure you want to reset all changes? All unsaved modifications will be lost.
+            </p>
+            <div class="confirmation-actions">
+                <button class="cancel-confirmation-btn" onclick="hideResetConfirmation()">Cancel</button>
+                <button class="confirm-edit-btn" onclick="resetFormToOriginal()">Reset Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logout Confirmation Modal -->
+    <div id="logoutConfirmationModal" class="modal-overlay">
+        <div class="confirmation-modal">
+            <h2 class="confirmation-title">
+                <span>🚪</span>
+                Confirm Logout
+            </h2>
+            <p class="confirmation-message">
+                Are you sure you want to log out of your account?
+            </p>
+            <div class="confirmation-actions">
+                <button class="cancel-confirmation-btn" onclick="hideLogoutConfirmation()">Cancel</button>
+                <button class="confirm-edit-btn" onclick="confirmLogout()">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- link to javascript file -->
+    <script src="{{ url_for('static', filename='js/profile.js') }}"></script>
+    <script>
+        // Store original form values
+        const originalFormData = {
+            first_name: "{{ user.first_name }}",
+            middle_name: "{{ user.middle_name }}",
+            last_name: "{{ user.last_name }}",
+            dob: "{{ user.dob }}",
+            contact: "{{ user.contact }}",
+            email: "{{ user.email }}",
+            province: "{{ user.address.province }}",
+            city: "{{ user.address.city }}",
+            barangay: "{{ user.address.barangay }}",
+            zip_code: "{{ user.address.zip_code }}"
+        };
+
+        // Confirmation Modal Functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize address dropdowns with user data
+            initializeAddressDropdowns();
+
+            // Calculate age on page load
+            calculateAge();
+        });
+
+        function initializeAddressDropdowns() {
+            const province = "{{ user.address.province }}";
+            const city = "{{ user.address.city }}";
+            const barangay = "{{ user.address.barangay }}";
+            const zipCode = "{{ user.address.zip_code }}";
+
+            if (province && province !== "None") {
+                // Set province
+                document.getElementById('province').value = province;
+                
+                // Load cities for the province
+                loadCities();
+                
+                // Set city after a short delay
+                setTimeout(() => {
+                    if (city && city !== "None") {
+                        document.getElementById('city').value = city;
+                        
+                        // Load barangays for the city
+                        loadBarangays();
+                        
+                        // Set barangay after another delay
+                        setTimeout(() => {
+                            if (barangay && barangay !== "None") {
+                                document.getElementById('barangay').value = barangay;
+                            }
+                            
+                            // Set zip code
+                            if (zipCode && zipCode !== "None") {
+                                document.getElementById('zip_code').value = zipCode;
+                            } else {
+                                updateZipCode();
+                            }
+                        }, 100);
+                    }
+                }, 100);
+            }
+        }
+
+        function calculateAge() {
+            const dobInput = document.getElementById('dob');
+            const ageDisplay = document.getElementById('ageDisplay');
+            
+            if (dobInput.value) {
+                const dob = new Date(dobInput.value);
+                const today = new Date();
+                let age = today.getFullYear() - dob.getFullYear();
+                const monthDiff = today.getMonth() - dob.getMonth();
+                
+                if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+                    age--;
+                }
+                
+                ageDisplay.textContent = age + ' years old';
+            } else {
+                ageDisplay.textContent = 'Select your date of birth';
+            }
+        }
+
+        function showUpdateConfirmation() {
+            const modal = document.getElementById('updateConfirmationModal');
+            if (modal) {
+                modal.classList.add('active');
+            }
+        }
+
+        function hideUpdateConfirmation() {
+            const modal = document.getElementById('updateConfirmationModal');
+            if (modal) {
+                modal.classList.remove('active');
+            }
+        }
+
+        function showResetConfirmation() {
+            const modal = document.getElementById('resetConfirmationModal');
+            if (modal) {
+                modal.classList.add('active');
+            }
+        }
+
+        function hideResetConfirmation() {
+            const modal = document.getElementById('resetConfirmationModal');
+            if (modal) {
+                modal.classList.remove('active');
+            }
+        }
+
+        function showLogoutConfirmation(event) {
+            if (event) event.preventDefault();
+            const modal = document.getElementById('logoutConfirmationModal');
+            if (modal) {
+                modal.classList.add('active');
+            }
+        }
+
+        function hideLogoutConfirmation() {
+            const modal = document.getElementById('logoutConfirmationModal');
+            if (modal) {
+                modal.classList.remove('active');
+            }
+        }
+
+        // Check if any changes were made before showing confirmation
+        function checkForChanges() {
+            const currentData = getCurrentFormData();
+            const hasChanges = hasFormChanged(currentData);
+            
+            if (!hasChanges) {
+                showNoChangesToast();
+            } else {
+                showUpdateConfirmation();
+            }
+        }
+
+        // Get current form data
+        function getCurrentFormData() {
+            return {
+                first_name: document.getElementById('first_name').value,
+                middle_name: document.getElementById('middle_name').value,
+                last_name: document.getElementById('last_name').value,
+                dob: document.getElementById('dob').value,
+                contact: document.getElementById('contact').value,
+                email: document.getElementById('email').value,
+                province: document.getElementById('province').value,
+                city: document.getElementById('city').value,
+                barangay: document.getElementById('barangay').value,
+                zip_code: document.getElementById('zip_code').value
+            };
+        }
+
+        // Check if form has changed
+        function hasFormChanged(currentData) {
+            return (
+                currentData.first_name !== originalFormData.first_name ||
+                currentData.middle_name !== originalFormData.middle_name ||
+                currentData.last_name !== originalFormData.last_name ||
+                currentData.dob !== originalFormData.dob ||
+                currentData.contact !== originalFormData.contact ||
+                currentData.email !== originalFormData.email ||
+                currentData.province !== originalFormData.province ||
+                currentData.city !== originalFormData.city ||
+                currentData.barangay !== originalFormData.barangay ||
+                currentData.zip_code !== originalFormData.zip_code
+            );
+        }
+
+        // Show no changes toast
+        function showNoChangesToast() {
+            const toast = document.getElementById('noChangesToast');
+            toast.style.display = 'block';
+            toast.classList.add('show', 'warning');
+            
+            // Auto-hide after 3 seconds
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => {
+                    toast.style.display = 'none';
+                    toast.classList.remove('warning');
+                }, 300);
+            }, 3000);
+        }
+
+        function submitProfileForm() {
+            // Submit the form
+            document.getElementById('profileForm').submit();
+            hideUpdateConfirmation();
+        }
+
+        function confirmLogout() {
+            // Redirect to logout URL
+            window.location.href = "{{ url_for('auth.logout') }}";
+        }
+
+        // Reset form to original values
+        function resetFormToOriginal() {
+            document.getElementById('first_name').value = originalFormData.first_name;
+            document.getElementById('middle_name').value = originalFormData.middle_name;
+            document.getElementById('last_name').value = originalFormData.last_name;
+            document.getElementById('dob').value = originalFormData.dob;
+            document.getElementById('contact').value = originalFormData.contact;
+            document.getElementById('email').value = originalFormData.email;
+            
+            // Reset address fields
+            document.getElementById('province').value = originalFormData.province;
+            loadCities();
+            
+            // Wait for cities to load, then set city and barangay
+            setTimeout(() => {
+                document.getElementById('city').value = originalFormData.city;
+                loadBarangays();
+                
+                setTimeout(() => {
+                    document.getElementById('barangay').value = originalFormData.barangay;
+                    document.getElementById('zip_code').value = originalFormData.zip_code;
+                }, 100);
+            }, 100);
+            
+            // Recalculate age
+            calculateAge();
+            hideResetConfirmation();
+        }
+
+        // Auto-hide toast
+        setTimeout(function() {
+            const toast = document.getElementById('toast');
+            if (toast) {
+                toast.classList.remove('show');
+            }
+        }, 5000);
+    </script>
+</body>
+</html>

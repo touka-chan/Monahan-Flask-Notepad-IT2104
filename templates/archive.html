@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Archive</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/archive.css') }}">
+    <style>
+        /* Modal overlay styling */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        /* Modal box styling */
+        .confirmation-modal {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            max-width: 400px;
+            width: 90%;
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .modal-overlay.active .confirmation-modal {
+            transform: translateY(0);
+        }
+
+        .confirmation-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 600;
+        }
+
+        .confirmation-message {
+            margin-bottom: 24px;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        .confirmation-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .cancel-confirmation-btn {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .cancel-confirmation-btn:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .confirm-edit-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .confirm-edit-btn:hover {
+            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+    </style>
+</head>
+<body>
+<div class="archive-container">
+    <!-- Navigation sidebar -->
+    <nav class="user-nav">
+        <div class="user-info">
+            <div class="archive-header">
+                <h1 class="archive-title">
+                    <span class="archive-logo">📁</span>
+                    Archive
+                </h1>
+            </div>
+        </div>
+
+        <div class="nav-links">
+            <a href="{{ url_for('main.home') }}" class="nav-link" title="Back to home">
+                <span class="nav-icon">📝</span>
+                Home
+            </a>
+            <a href="{{ url_for('main.profile') }}" class="nav-link" title="Edit your profile">
+                <span class="nav-icon">👤</span>
+                Profile
+            </a>
+            <a href="#" class="nav-link logout" title="Logout from your account" onclick="showLogoutConfirmation(event)">
+                <span class="nav-icon">🚪</span>
+                Logout
+            </a>
+        </div>
+    </nav>
+
+    <!-- Archive notes section -->
+    <div class="archive-content">
+        {% if notes %}
+        <div class="notes-grid">
+            {% for n in notes %}
+            <div class="archive-card" data-date="{{ n.created_at }}">
+                <div class="card-header">
+                    <h3 class="note-title">{{ n.title }}</h3>
+                    <div class="note-meta">
+                        <span class="note-date">
+                            {% if n.created_at %}
+                                {% if n.created_at is string %}
+                                    {{ n.created_at }}
+                                {% else %}
+                                    {{ n.created_at.strftime('%b %d, %Y') }}
+                                {% endif %}
+                            {% else %}
+                                Recently
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="note-content">
+                    {{ n.content|truncate(150) }}
+                </div>
+
+                <div class="card-actions">
+                    <form action="{{ url_for('main.restore_note', note_id=n.id) }}" method="post" class="action-form">
+                        <button type="submit" class="action-btn restore-btn" onclick="return confirmArchiveAction('restore', this, event)">
+                            <span class="action-icon">↶</span>
+                            Restore
+                        </button>
+                    </form>
+                    <form action="{{ url_for('main.delete_permanent', note_id=n.id) }}" method="post" class="action-form">
+                        <button type="submit" class="action-btn delete-btn" onclick="return confirmArchiveAction('delete', this, event)">
+                            <span class="action-icon">🗑️</span>
+                            Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <!-- Empty archive state -->
+        <div class="empty-state">
+            <div class="empty-icon">📁</div>
+            <h3>Archive is Empty</h3>
+            <p>No notes have been archived yet.</p>
+            <a href="{{ url_for('main.home') }}" class="home-link">
+                <span class="btn-icon">←</span>
+                Back to Notes
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Toast notification -->
+<div id="toast" class="toast"></div>
+
+<!-- Confirmation modal -->
+<div id="confirmationModal" class="modal-overlay">
+    <div class="confirmation-modal">
+        <h2 class="confirmation-title">
+            <span>⚠️</span>
+            <span id="modalTitle">Confirm Action</span>
+        </h2>
+        <p class="confirmation-message" id="modalMessage">
+            Are you sure you want to perform this action?
+        </p>
+        <div class="confirmation-actions">
+            <button class="cancel-confirmation-btn" id="cancelActionBtn">Cancel</button>
+            <button class="confirm-edit-btn" id="confirmActionBtn">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<!-- Logout modal -->
+<div id="logoutConfirmationModal" class="modal-overlay">
+    <div class="confirmation-modal">
+        <h2 class="confirmation-title">
+            <span>🚪</span>
+            <span id="logoutModalTitle">Confirm Logout</span>
+        </h2>
+        <p class="confirmation-message" id="logoutModalMessage">
+            Are you sure you want to log out of your account?
+        </p>
+        <div class="confirmation-actions">
+            <button class="cancel-confirmation-btn" id="cancelLogoutBtn">Cancel</button>
+            <button class="confirm-edit-btn" id="confirmLogoutBtn">Logout</button>
+        </div>
+    </div>
+</div>
+
+<!-- Flash messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    showToast('{{ message }}', '{{ category }}');
+                });
+            </script>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<script src="{{ url_for('static', filename='js/archive.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const logoutConfirmationModal = document.getElementById('logoutConfirmationModal');
+    const cancelLogoutBtn = document.getElementById('cancelLogoutBtn');
+    const confirmLogoutBtn = document.getElementById('confirmLogoutBtn');
+    
+    // Cancel logout
+    if (cancelLogoutBtn) {
+        cancelLogoutBtn.addEventListener('click', function() {
+            hideLogoutConfirmation();
+        });
+    }
+    
+    // Confirm logout
+    if (confirmLogoutBtn) {
+        confirmLogoutBtn.addEventListener('click', function() {
+            window.location.href = "{{ url_for('auth.logout') }}";
+        });
+    }
+    
+    // Close modal when clicking outside
+    if (logoutConfirmationModal) {
+        logoutConfirmationModal.addEventListener('click', function(e) {
+            if (e.target === logoutConfirmationModal) {
+                hideLogoutConfirmation();
+            }
+        });
+    }
+});
+
+// Show logout confirmation
+function showLogoutConfirmation(event) {
+    event.preventDefault();
+    const modal = document.getElementById('logoutConfirmationModal');
+    if (modal) {
+        modal.classList.add('active');
+    }
+}
+
+// Hide logout confirmation
+function hideLogoutConfirmation() {
+    const modal = document.getElementById('logoutConfirmationModal');
+    if (modal) {
+        modal.classList.remove('active');
+    }
+}
+</script>
+</body>
+</html>

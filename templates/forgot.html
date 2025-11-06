@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Forgot Password - Notepad{% endblock %}
+
+{% block content %}
+<!-- Forgot Password Container -->
+<div class="login-container">
+    <!-- Header Section -->
+    <div class="forgot-header">
+        <h2>Reset Your Password</h2>
+        <p class="forgot-subtitle">Enter your username to receive a verification code</p>
+    </div>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                {% if category != 'danger' %}
+                <div class="flash {{ category }} permanent-flash">
+                    {{ message }}
+                    <button class="flash-close" onclick="this.parentElement.remove()">×</button>
+                </div>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Forgot Password Form -->
+    <form method="post" class="login-form" autocomplete="off" id="forgot-form">
+        <input type="hidden" name="cache_buster" value="{{ cache_buster }}">
+        
+        <!-- Username Input -->
+        <div class="input-group">
+            <input type="text" id="username" name="username" placeholder="Enter your username" required 
+                   autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        </div>
+        
+        <!-- Submit Button -->
+        <button type="submit" class="btn-login">
+            Send Verification Code
+        </button>
+    </form>
+
+    <!-- Navigation Links -->
+    <div class="login-links">
+        <p>Remember your password? <a href="{{ url_for('auth.login') }}">Back to Login</a></p>
+    </div>
+</div>
+
+<!-- JavaScript to handle input focus and prevent autocomplete -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const usernameInput = document.getElementById('username');
+    const form = document.getElementById('forgot-form');
+    
+    // Clear and focus the username input
+    if (usernameInput) {
+        usernameInput.value = '';
+        usernameInput.focus();
+        setTimeout(function() {
+            usernameInput.value = '';
+        }, 100);
+    }
+    
+    // Prevent form resubmission on refresh
+    if (window.history.replaceState) {
+        window.history.replaceState(null, null, window.location.href);
+    }
+    
+    // Ensure autocomplete is off on form submit
+    form.addEventListener('submit', function() {
+        usernameInput.setAttribute('autocomplete', 'off');
+    });
+});
+</script>
+
+<!-- Include forgot password CSS -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/forgot.css') }}">
+{% endblock %}

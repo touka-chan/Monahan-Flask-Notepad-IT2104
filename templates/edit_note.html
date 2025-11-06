@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Note - Notes Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/edit_note.css') }}">
+    <style>
+        /* Modal overlay styling */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        /* Modal box styling */
+        .confirmation-modal {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            max-width: 400px;
+            width: 90%;
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .modal-overlay.active .confirmation-modal {
+            transform: translateY(0);
+        }
+
+        .confirmation-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 600;
+        }
+
+        .confirmation-message {
+            margin-bottom: 24px;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        .confirmation-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .cancel-confirmation-btn {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .cancel-confirmation-btn:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .confirm-edit-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .confirm-edit-btn:hover {
+            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+    </style>
+</head>
+<body>
+<div class="edit-wrapper">
+    <div class="edit-glass">
+        <!-- Header section -->
+        <div class="edit-header">
+            <h1 class="edit-title">
+                <span>✏️</span>
+                Edit Note
+            </h1>
+            <a href="{{ url_for('main.home') }}" class="back-link">
+                <span class="nav-icon">←</span>
+                Back to Home
+            </a>
+        </div>
+
+        <!-- Edit note form -->
+        <form method="post" id="editNoteForm">
+            <!-- Note title input -->
+            <div class="form-group">
+                <label for="title" class="form-label">
+                    <span>📝</span>
+                    Note Title
+                </label>
+                <input type="text" id="title" name="title" value="{{ note.title }}" 
+                       class="form-input" placeholder="Enter note title..." required
+                       oninput="updateCharCount('titleCount', this.value, 50)">
+                <div class="char-count">
+                    <span id="titleCount">{{ note.title|length }}</span>/50 characters
+                </div>
+            </div>
+
+            <!-- Note content input -->
+            <div class="form-group">
+                <label for="content" class="form-label">
+                    <span>📄</span>
+                    Note Content
+                </label>
+                <textarea id="content" name="content" class="form-textarea" 
+                          placeholder="Write your note content here..."
+                          oninput="updateCharCount('contentCount', this.value, 1000)">{{ note.content }}</textarea>
+                <div class="char-count">
+                    <span id="contentCount">{{ note.content|length }}</span>/1000 characters
+                </div>
+            </div>
+
+            <!-- Note information card -->
+            <div class="note-info-card">
+                <div class="info-header">
+                    <span>ℹ️</span>
+                    Note Information
+                </div>
+                <div class="info-content">
+                    <div class="info-item">📅 Created: {{ note.created_at if note.created_at else 'Recently' }}</div>
+                    <div class="info-item">🔄 Last edited: {{ note.updated_at if note.updated_at else 'Recently' }}</div>
+                </div>
+            </div>
+
+            <!-- Form actions -->
+            <div class="form-actions">
+                <a href="{{ url_for('main.home') }}" class="cancel-btn">
+                    <span class="btn-icon">←</span>
+                    Cancel
+                </a>
+                <button type="button" class="save-btn" id="saveChangesBtn">
+                    <span class="btn-icon">💾</span>
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Save confirmation modal -->
+<div id="saveConfirmationModal" class="modal-overlay">
+    <div class="confirmation-modal">
+        <h2 class="confirmation-title">
+            <span>💾</span>
+            <span>Save Changes</span>
+        </h2>
+        <p class="confirmation-message" id="saveConfirmationMessage">
+            Are you sure you want to save these changes to your note?
+        </p>
+        <div class="confirmation-actions">
+            <button class="cancel-confirmation-btn" id="cancelSaveBtn">Cancel</button>
+            <button class="confirm-edit-btn" id="confirmSaveBtn">Save Changes</button>
+        </div>
+    </div>
+</div>
+
+<!-- No changes warning modal -->
+<div id="noChangesModal" class="modal-overlay">
+    <div class="confirmation-modal">
+        <h2 class="confirmation-title">
+            <span>⚠️</span>
+            <span>No Changes Detected</span>
+        </h2>
+        <p class="confirmation-message">
+            You haven't made any changes to this note. Would you like to go back to home instead?
+        </p>
+        <div class="confirmation-actions">
+            <button class="cancel-confirmation-btn" onclick="hideNoChangesWarning()">
+                Continue Editing
+            </button>
+            <button class="confirm-edit-btn" onclick="proceedToHome()">
+                Go to Home
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast notifications -->
+<div id="toast" class="toast"></div>
+
+<script>
+// Store original values to detect changes
+let originalTitle = "{{ note.title }}";
+let originalContent = "{{ note.content }}";
+
+// Update character count
+function updateCharCount(elementId, text, maxLength) {
+    const count = text.length;
+    const counter = document.getElementById(elementId);
+    if (counter) {
+        counter.textContent = count;
+        if (count > maxLength * 0.8) {
+            counter.style.color = '#ff6b6b';
+        } else {
+            counter.style.color = '#999';
+        }
+        if (count > maxLength) {
+            counter.style.color = '#dc3545';
+            counter.style.fontWeight = 'bold';
+        }
+    }
+}
+
+// Show toast message
+function showToast(message, type = 'info') {
+    const toast = document.getElementById('toast');
+    if (toast) {
+        toast.textContent = message;
+        toast.className = 'toast show';
+        if (type === 'error') {
+            toast.style.backgroundColor = '#dc3545';
+        } else if (type === 'warning') {
+            toast.style.backgroundColor = '#ffc107';
+            toast.style.color = '#000';
+        } else {
+            toast.style.backgroundColor = '#28a745';
+        }
+        setTimeout(() => {
+            toast.className = 'toast';
+        }, 3000);
+    }
+}
+
+// Check if changes were made
+function hasChanges() {
+    const currentTitle = document.getElementById('title').value;
+    const currentContent = document.getElementById('content').value;
+    return currentTitle !== originalTitle || currentContent !== originalContent;
+}
+
+// Show save confirmation modal
+function showSaveConfirmation() {
+    const modal = document.getElementById('saveConfirmationModal');
+    const message = document.getElementById('saveConfirmationMessage');
+    if (modal && message) {
+        const currentTitle = document.getElementById('title').value;
+        message.textContent = `Are you sure you want to save changes to "${currentTitle}"?`;
+        modal.classList.add('active');
+    }
+}
+
+// Hide save confirmation modal
+function hideSaveConfirmation() {
+    const modal = document.getElementById('saveConfirmationModal');
+    if (modal) {
+        modal.classList.remove('active');
+    }
+}
+
+// Show no changes warning modal
+function showNoChangesWarning() {
+    const warningModal = document.getElementById('noChangesModal');
+    if (warningModal) {
+        warningModal.classList.add('active');
+    }
+}
+
+// Hide no changes warning modal
+function hideNoChangesWarning() {
+    const warningModal = document.getElementById('noChangesModal');
+    if (warningModal) {
+        warningModal.classList.remove('active');
+    }
+}
+
+// Navigate to home
+function proceedToHome() {
+    window.location.href = "{{ url_for('main.home') }}";
+}
+
+// Submit form with save button animation
+function submitForm() {
+    const form = document.getElementById('editNoteForm');
+    if (form) {
+        const saveBtn = document.getElementById('saveChangesBtn');
+        if (saveBtn) {
+            const originalText = saveBtn.innerHTML;
+            saveBtn.innerHTML = '<span class="btn-icon">⏳</span>Saving...';
+            saveBtn.disabled = true;
+            setTimeout(() => {
+                saveBtn.innerHTML = originalText;
+                saveBtn.disabled = false;
+            }, 3000);
+        }
+        form.submit();
+    }
+}
+
+// Event listeners
+document.addEventListener('DOMContentLoaded', function() {
+    const saveChangesBtn = document.getElementById('saveChangesBtn');
+    const saveConfirmationModal = document.getElementById('saveConfirmationModal');
+    const cancelSaveBtn = document.getElementById('cancelSaveBtn');
+    const confirmSaveBtn = document.getElementById('confirmSaveBtn');
+    const noChangesModal = document.getElementById('noChangesModal');
+
+    if (saveChangesBtn) {
+        saveChangesBtn.addEventListener('click', function() {
+            const title = document.getElementById('title');
+            const content = document.getElementById('content');
+            if (!title || !content) return;
+
+            if (!title.value.trim()) {
+                showToast('Please enter a note title', 'error');
+                title.focus();
+                return;
+            }
+            if (title.value.length > 50) {
+                showToast('Title must be 50 characters or less', 'error');
+                title.focus();
+                return;
+            }
+            if (content.value.length > 1000) {
+                showToast('Content must be 1000 characters or less', 'error');
+                content.focus();
+                return;
+            }
+
+            if (!hasChanges()) {
+                showNoChangesWarning();
+                return;
+            }
+            showSaveConfirmation();
+        });
+    }
+
+    if (cancelSaveBtn) cancelSaveBtn.addEventListener('click', hideSaveConfirmation);
+    if (confirmSaveBtn) confirmSaveBtn.addEventListener('click', function() {
+        hideSaveConfirmation();
+        submitForm();
+    });
+
+    if (saveConfirmationModal) {
+        saveConfirmationModal.addEventListener('click', function(e) {
+            if (e.target === saveConfirmationModal) hideSaveConfirmation();
+        });
+    }
+
+    if (noChangesModal) {
+        noChangesModal.addEventListener('click', function(e) {
+            if (e.target === noChangesModal) hideNoChangesWarning();
+        });
+    }
+
+    // Initialize character counts
+    updateCharCount('titleCount', document.getElementById('title')?.value || '', 50);
+    updateCharCount('contentCount', document.getElementById('content')?.value || '', 1000);
+
+    // Focus title field on load
+    const titleField = document.getElementById('title');
+    if (titleField) {
+        titleField.focus();
+        titleField.select();
+    }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Verify OTP - Notepad{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="forgot-header">
+        <h2>Enter Verification Code</h2>
+        <p class="forgot-subtitle">Enter the 6-digit code sent to your account</p>
+    </div>
+
+    <!-- Session Information -->
+    <div class="session-info">
+        <h4>Current Session:</h4>
+        <p>Username: {{ current_username }}</p>
+        <p>OTP: {{ otp_display }}</p>
+        <p>Time Consumed: <span id="time-consumed">{{ time_consumed }}</span></p>
+        <p>Time Remaining: <span id="time-remaining">{{ time_remaining }}</span></p>
+    </div>
+
+    <!-- ========== OTP INPUT FORM ========== -->
+    <form method="post" class="login-form" id="otp-form">
+        <!-- Add hidden field for current username -->
+        <input type="hidden" name="current_username" value="{{ current_username }}">
+        
+        <div class="input-group">
+            <input type="text" id="otp" name="otp" placeholder="Enter 6-digit code" required maxlength="6" pattern="[0-9]{6}">
+        </div>
+        
+        <button type="submit" class="btn-login">
+            Verify Code
+        </button>
+    </form>
+
+    <div class="login-links">
+        <p><a href="{{ url_for('auth.forgot') }}">← Back to Forgot Password</a></p>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const timeConsumedElement = document.getElementById('time-consumed');
+    const timeRemainingElement = document.getElementById('time-remaining');
+    const otpInput = document.getElementById('otp');
+    
+    // Get initial time values from server display
+    const initialTimeRemaining = "{{ time_remaining }}"; // Format: "02:53"
+    const initialTimeConsumed = "{{ time_consumed }}"; // Format: "00:07"
+    
+    // Convert displayed time to seconds
+    function timeToSeconds(timeStr) {
+        if (!timeStr) return 180; // Default to 3 minutes if empty
+        const [minutes, seconds] = timeStr.split(':').map(Number);
+        return minutes * 60 + seconds;
+    }
+    
+    let remainingSeconds = timeToSeconds(initialTimeRemaining);
+    const totalSeconds = 180; // 3 minutes total
+    
+    // TIMER FUNCTION - WITH AUTO REDIRECT WHEN EXPIRED
+    function updateTimer() {
+        if (remainingSeconds <= 0) {
+            timeConsumedElement.textContent = '03:00';
+            timeRemainingElement.textContent = '00:00';
+            timeRemainingElement.style.color = '#dc3545';
+            
+            // AUTOMATIC REDIRECT TO FORGOT PASSWORD PAGE
+            setTimeout(function() {
+                window.location.href = "{{ url_for('auth.forgot') }}";
+            }, 1000);
+            return;
+        }
+        
+        // Calculate time consumed
+        const timeConsumedSeconds = totalSeconds - remainingSeconds;
+        
+        // Update time consumed display
+        const consumedMinutes = Math.floor(timeConsumedSeconds / 60);
+        const consumedSeconds = timeConsumedSeconds % 60;
+        timeConsumedElement.textContent = 
+            `${consumedMinutes.toString().padStart(2, '0')}:${consumedSeconds.toString().padStart(2, '0')}`;
+        
+        // Update time remaining display
+        const remainingMinutes = Math.floor(remainingSeconds / 60);
+        const remainingSecs = remainingSeconds % 60;
+        timeRemainingElement.textContent = 
+            `${remainingMinutes.toString().padStart(2, '0')}:${remainingSecs.toString().padStart(2, '0')}`;
+        
+        // Change color when less than 1 minute
+        if (remainingSeconds < 60) {
+            timeRemainingElement.style.color = '#dc3545';
+        } else if (remainingSeconds < 120) {
+            timeRemainingElement.style.color = '#ffc107';
+        } else {
+            timeRemainingElement.style.color = ''; // Reset to default
+        }
+        
+        remainingSeconds--;
+    }
+    
+    // Helper function to format time
+    function formatTime(totalSeconds) {
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }
+    
+    // INITIALIZE
+    function initialize() {
+        console.log('Initializing timer with:', {
+            initialTimeRemaining: initialTimeRemaining,
+            initialTimeConsumed: initialTimeConsumed,
+            remainingSeconds: remainingSeconds
+        });
+        
+        // Set initial values for time consumed and remaining
+        timeConsumedElement.textContent = initialTimeConsumed;
+        timeRemainingElement.textContent = initialTimeRemaining;
+        
+        // Start timer
+        updateTimer();
+        const timerInterval = setInterval(updateTimer, 1000);
+        
+        // Only allow numbers in OTP input
+        otpInput.addEventListener('input', function() {
+            this.value = this.value.replace(/[^0-9]/g, '');
+        });
+        
+        // Clear interval when page unloads
+        window.addEventListener('beforeunload', function() {
+            clearInterval(timerInterval);
+        });
+    }
+    
+    // Start the initialization
+    initialize();
+});
+</script>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/otp.css') }}">
+{% endblock %}

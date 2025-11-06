@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notes Management System</title>
+    <!-- link to css stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+</head>
+<body>
+
+<div class="notes-container">
+<!-- navigation sidebar -->
+<nav class="user-nav">
+    <div class="user-info">
+        <div class="home-header">
+            <h1 class="home-title">
+                <span class="home-logo">🗒️</span>
+                Notepad Management System
+            </h1>
+        </div>
+    </div>
+
+    <!-- navigation links -->
+    <div class="nav-links">
+        <a href="{{ url_for('main.archive') }}" class="nav-link" title="View archived notes">
+            <span class="nav-icon">📁</span>
+            Archive
+        </a>
+        <a href="{{ url_for('main.profile') }}" class="nav-link" title="Edit your profile">
+            <span class="nav-icon">👤</span>
+            Profile
+        </a>
+        <a href="#" class="nav-link logout" title="Logout from your account" onclick="showLogoutConfirmation(event)">
+            <span class="nav-icon">🚪</span>
+            Logout
+        </a>
+    </div>
+</nav>
+
+<!-- quick action buttons -->
+<div class="quick-actions">
+    <button class="quick-btn" onclick="toggleDarkMode()" title="Toggle dark mode">
+        <span class="quick-icon">🌙</span>
+        Dark Mode
+    </button>
+</div>
+
+<!-- main content area -->
+<div class="notes-content">
+    <!-- add new note section -->
+    <div class="add-note-section">
+        <h2 class="section-title">Add New Note</h2>
+        <!-- note creation form -->
+        <form action="{{ url_for('main.add_note') }}" method="post" class="note-form" id="noteForm">
+            <!-- note title input -->
+            <div class="form-group">
+                <input type="text" name="title" placeholder="Note Title" class="note-input" id="noteTitle" required 
+                       oninput="updateCharCount('titleCount', this.value, 50)">
+                <!-- character counter -->
+                <div class="char-count">
+                    <span id="titleCount">0</span>/50
+                </div>
+            </div>
+            <!-- note content textarea -->
+            <div class="form-group">
+                <textarea name="content" placeholder="Write your note here..." class="note-textarea" id="noteContent" 
+                          rows="4" oninput="updateCharCount('contentCount', this.value, 1000)"></textarea>
+                <!-- character counter -->
+                <div class="char-count">
+                    <span id="contentCount">0</span>/1000
+                </div>
+            </div>
+            <!-- form action buttons -->
+            <div class="form-actions">
+                <button type="button" class="secondary-btn" onclick="clearFormWithToast()">
+                    <span class="btn-icon">🗑️</span>
+                    Clear
+                </button>
+                <button type="submit" class="add-btn" id="submitBtn">
+                    <span class="btn-icon">+</span>
+                    Add Note
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- notes list section -->
+    <div class="notes-list-section">
+        <div class="section-header">
+            <h2 class="section-title">Your Notes</h2>
+            <!-- notes controls -->
+            <div class="notes-controls">
+                <!-- search input -->
+                <div class="search-box">
+                    <input type="text" id="noteSearch" placeholder="Search notes..." onkeyup="searchNotes()">
+                    <span class="search-icon">🔍</span>
+                </div>
+                <!-- sort dropdown -->
+                <select id="sortNotes" onchange="sortNotes()" class="sort-select">
+                    <option value="newest">Newest First</option>
+                    <option value="oldest">Oldest First</option>
+                    <option value="az">A-Z</option>
+                    <option value="za">Z-A</option>
+                </select>
+            </div>
+        </div>
+        
+        <!-- notes grid -->
+        {% if notes %}
+        <div class="notes-grid" id="notesGrid">
+            {% for note in notes %}
+            <!-- individual note card -->
+            <div class="note-card" data-title="{{ note.title.lower() }}" data-date="{{ note.created_at }}">
+                <div class="note-header">
+                    <h3 class="note-title">{{ note.title }}</h3>
+                    <!-- note action buttons -->
+                    <div class="note-actions">
+                        <!-- edit button -->
+                        <a href="{{ url_for('main.edit_note', note_id=note.id) }}" class="action-btn edit-btn" title="Edit note">
+                            <span class="action-icon">✏️</span>
+                        </a>
+                        <!-- archive form -->
+                        <form action="{{ url_for('main.delete_note', note_id=note.id) }}" method="POST" class="archive-form">
+                            <button type="button" class="action-btn archive-btn" title="Archive note" 
+                                    onclick="confirmArchiveAction(this, '{{ note.title }}')">
+                                <span class="action-icon">📁</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                <!-- note content -->
+                <div class="note-content">
+                    {{ note.content }}
+                </div>
+                <!-- note footer with metadata -->
+                <div class="note-footer">
+                    <span class="note-date">
+                        {% if note.created_at %}
+                            {% if note.created_at is string %}
+                                Created: {{ note.created_at }}
+                            {% else %}
+                                Created: {{ note.created_at.strftime('%b %d, %Y %H:%M') }}
+                            {% endif %}
+                        {% else %}
+                            Created: Recently
+                        {% endif %}
+                    </span>
+                    <!-- word count -->
+                    <span class="note-words">{{ note.content|wordcount }} words</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <!-- empty state when no notes -->
+        <div class="empty-state">
+            <div class="empty-icon">📝</div>
+            <h3>No notes yet</h3>
+            <p>Create your first note to get started!</p>
+            <button class="add-btn" onclick="document.getElementById('noteTitle').focus()">
+                <span class="btn-icon">+</span>
+                Create Your First Note
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Footer Section -->
+<footer class="main-footer">
+    <div class="footer-content">
+        <div class="social-links">
+            <a href="https://github.com" target="_blank" class="social-link" title="GitHub">
+                <span class="social-icon">🐱</span>
+            </a>
+            <a href="https://linkedin.com" target="_blank" class="social-link" title="LinkedIn">
+                <span class="social-icon">💼</span>
+            </a>
+            <a href="https://twitter.com" target="_blank" class="social-link" title="Twitter">
+                <span class="social-icon">🐦</span>
+            </a>
+            <a href="https://x.com" target="_blank" class="social-link" title="X">
+                <span class="social-icon">𝕏</span>
+            </a>
+        </div>
+        <div class="footer-text">
+            <p>Created by Lance Bradly Monahan</p>
+        </div>
+    </div>
+</footer>
+</div>
+
+<!-- toast notification container -->
+<div id="toast" class="toast"></div>
+
+<!-- Archive Confirmation Modal -->
+<div id="archiveConfirmationModal" class="modal-overlay">
+    <div class="confirmation-modal">
+        <h2 class="confirmation-title">
+            <span>⚠️</span>
+            <span id="archiveModalTitle">Confirm Archive</span>
+        </h2>
+        <p class="confirmation-message" id="archiveModalMessage">
+            Are you sure you want to archive this note?
+        </p>
+        <div class="confirmation-actions">
+            <button class="cancel-confirmation-btn" id="cancelArchiveBtn">Cancel</button>
+            <button class="confirm-edit-btn" id="confirmArchiveBtn">Archive Note</button>
+        </div>
+    </div>
+</div>
+
+<!-- Logout Confirmation Modal -->
+<div id="logoutConfirmationModal" class="modal-overlay">
+    <div class="confirmation-modal">
+        <h2 class="confirmation-title">
+            <span>🚪</span>
+            <span id="logoutModalTitle">Confirm Logout</span>
+        </h2>
+        <p class="confirmation-message" id="logoutModalMessage">
+            Are you sure you want to log out of your account?
+        </p>
+        <div class="confirmation-actions">
+            <button class="cancel-confirmation-btn" id="cancelLogoutBtn">Cancel</button>
+            <button class="confirm-edit-btn" id="confirmLogoutBtn">Logout</button>
+        </div>
+    </div>
+</div>
+
+<!-- flash messages handler -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    showToast('{{ message }}', '{{ category }}');
+                });
+            </script>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<!-- link to javascript file -->
+<script src="{{ url_for('static', filename='js/home.js') }}"></script>
+<script>
+// Logout confirmation functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const logoutConfirmationModal = document.getElementById('logoutConfirmationModal');
+    const cancelLogoutBtn = document.getElementById('cancelLogoutBtn');
+    const confirmLogoutBtn = document.getElementById('confirmLogoutBtn');
+    
+    // Cancel logout
+    if (cancelLogoutBtn) {
+        cancelLogoutBtn.addEventListener('click', function() {
+            hideLogoutConfirmation();
+        });
+    }
+    
+    // Confirm logout
+    if (confirmLogoutBtn) {
+        confirmLogoutBtn.addEventListener('click', function() {
+            // Redirect to logout URL
+            window.location.href = "{{ url_for('auth.logout') }}";
+        });
+    }
+    
+    // Close modal when clicking outside
+    if (logoutConfirmationModal) {
+        logoutConfirmationModal.addEventListener('click', function(e) {
+            if (e.target === logoutConfirmationModal) {
+                hideLogoutConfirmation();
+            }
+        });
+    }
+});
+
+function showLogoutConfirmation(event) {
+    event.preventDefault();
+    const modal = document.getElementById('logoutConfirmationModal');
+    if (modal) {
+        modal.classList.add('active');
+    }
+}
+
+function hideLogoutConfirmation() {
+    const modal = document.getElementById('logoutConfirmationModal');
+    if (modal) {
+        modal.classList.remove('active');
+    }
+}
+
+// Clear form with toast notification
+function clearFormWithToast() {
+    // Clear the form fields
+    document.getElementById('noteTitle').value = '';
+    document.getElementById('noteContent').value = '';
+    
+    // Reset character counters
+    updateCharCount('titleCount', '', 50);
+    updateCharCount('contentCount', '', 1000);
+    
+    // Show toast notification
+    showToast('Form cleared successfully!', 'success');
+}
+
+// Toast notification function
+function showToast(message, type = 'info') {
+    const toast = document.getElementById('toast');
+    const toastClass = type === 'success' ? 'toast-success' : 
+                      type === 'error' ? 'toast-error' : 
+                      type === 'warning' ? 'toast-warning' : 'toast-info';
+    
+    toast.textContent = message;
+    toast.className = 'toast ' + toastClass;
+    toast.classList.add('show');
+    
+    // Auto hide after 3 seconds
+    setTimeout(() => {
+        toast.classList.remove('show');
+    }, 3000);
+}
+</script>
+
+<style>
+/* Footer Styles */
+.main-footer {
+    margin-top: 20px;
+    padding: 5px 0;
+    border-top: 5px solid rgba(194, 56, 152, 0.1);
+    text-align: center;
+}
+
+.footer-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+
+.social-links {
+    display: flex;
+    gap: 30px;
+    justify-content: center;
+    margin-bottom: 0px;
+}
+
+.social-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: rgba(102, 126, 234, 0.1);
+    border-radius: 50%;
+    color: #667eea;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    font-size: 1.2em;
+}
+
+.social-link:hover {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+}
+
+.footer-text {
+    color: #666;
+    font-size: 0.9em;
+    font-weight: 500;
+}
+
+.footer-text p {
+    margin: 0;
+    letter-spacing: 0.5px;
+}
+
+
+/* Dark Mode Footer Styles */
+body.dark-mode .main-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+body.dark-mode .social-link {
+    background: rgba(96, 165, 250, 0.15);
+    color: #60a5fa;
+    border: 1px solid rgba(96, 165, 250, 0.3);
+}
+
+body.dark-mode .social-link:hover {
+    background: #60a5fa;
+    color: #0f172a;
+    box-shadow: 0 8px 20px rgba(96, 165, 250, 0.4);
+}
+
+body.dark-mode .footer-text {
+    color: #94a3b8;
+}
+
+/* Modal Styles */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal-overlay.active {
+    display: flex;
+}
+
+.confirmation-modal {
+    background: white;
+    padding: 24px;
+    border-radius: 12px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    max-width: 400px;
+    width: 90%;
+    transform: translateY(-20px);
+    transition: transform 0.3s ease;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.modal-overlay.active .confirmation-modal {
+    transform: translateY(0);
+}
+
+.confirmation-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.5rem;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 600;
+}
+
+.confirmation-message {
+    margin-bottom: 24px;
+    color: #555;
+    line-height: 1.5;
+}
+
+.confirmation-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.cancel-confirmation-btn {
+    background: rgba(102, 126, 234, 0.1);
+    color: #667eea;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.cancel-confirmation-btn:hover {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+}
+
+.confirm-edit-btn {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.confirm-edit-btn:hover {
+    background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+}
+</style>
+</body>
+</html>

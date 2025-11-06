@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Main wrapper for the register page -->
+<div class="register-wrapper">
+    <div class="register-glass">
+        <!-- Header section -->
+        <div class="register-header">
+            <h1>Register</h1>
+            <p class="welcome-text">Create your account and join our community</p>
+        </div>
+
+        <!-- Flash messages for success/error -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Registration form -->
+        <form method="post" class="register-form" id="registerForm" novalidate>
+
+            <!-- Personal Information Section -->
+            <div class="form-section">
+                <div class="section-header">
+                    <div class="section-icon">👤</div>
+                    <h3>Personal Information</h3>
+                </div>
+                
+                <div class="form-grid">
+                    <!-- First Name -->
+                    <div class="input-group">
+                        <label for="first_name" class="input-label">First Name</label>
+                        <input type="text" id="first_name" name="first_name" class="modern-input"
+                               placeholder="John" value="{{ form_data.first_name or '' }}" required
+                               minlength="2" maxlength="50">
+                        <div class="error-message" id="first_name_error"></div>
+                    </div>
+
+                    <!-- Last Name -->
+                    <div class="input-group">
+                        <label for="last_name" class="input-label">Last Name</label>
+                        <input type="text" id="last_name" name="last_name" class="modern-input"
+                               placeholder="Doe" value="{{ form_data.last_name or '' }}" required
+                               minlength="2" maxlength="50">
+                        <div class="error-message" id="last_name_error"></div>
+                    </div>
+
+                    <!-- Middle Name -->
+                    <div class="input-group">
+                        <label for="middle_name" class="input-label">Middle Name <span class="optional">(Optional)</span></label>
+                        <input type="text" id="middle_name" name="middle_name" class="modern-input"
+                               placeholder="Michael" value="{{ form_data.middle_name or '' }}"
+                               maxlength="50">
+                        <div class="error-message" id="middle_name_error"></div>
+                    </div>
+
+                    <!-- Date of Birth -->
+                    <div class="input-group">
+                        <label for="dob" class="input-label">Date of Birth</label>
+                        <input type="date" id="dob" name="dob" class="modern-input"
+                               value="{{ form_data.dob or '' }}" required>
+                        <div class="input-hint">DD-MM-YYYY</div>
+                        <div class="error-message" id="dob_error"></div>
+                    </div>
+
+                    <!-- Age Display -->
+                    <div class="input-group">
+                        <label class="input-label">Age</label>
+                        <div class="age-display" id="ageDisplay">
+                            <span class="age-text">Select your date of birth</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact Details Section -->
+            <div class="form-section">
+                <div class="section-header">
+                    <div class="section-icon">📱</div>
+                    <h3>Contact Details</h3>
+                </div>
+                
+                <!-- Phone Number -->
+                <div class="input-group full-width">
+                    <label for="contact" class="input-label">Phone Number</label>
+                    <div class="input-with-prefix">
+                        <span class="prefix">+63</span>
+                        <input type="tel" id="contact" name="contact" class="modern-input"
+                               placeholder="9123456789" value="{{ form_data.contact or '' }}" required
+                               pattern="[9][0-9]{9}" maxlength="10">
+                    </div>
+                    <div class="input-hint">11-digit Philippine number starting with 9 (without spaces)</div>
+                    <div class="error-message" id="contact_error"></div>
+                </div>
+            </div>
+
+            <!-- Address Information Section -->
+            <div class="form-section">
+                <div class="section-header">
+                    <div class="section-icon">🏠</div>
+                    <h3>Address Information</h3>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Province -->
+                    <div class="input-group">
+                        <label for="province" class="input-label">Province</label>
+                        <select id="province" name="province" class="modern-input" required>
+                            {% if form_data.province %}
+                                <option value="{{ form_data.province }}" selected>{{ form_data.province }}</option>
+                            {% endif %}
+                        </select>
+                        <div class="error-message" id="province_error"></div>
+                    </div>
+
+                    <!-- City -->
+                    <div class="input-group">
+                        <label for="city" class="input-label">City/Municipality</label>
+                        <select id="city" name="city" class="modern-input" required>
+                            {% if form_data.city %}
+                                <option value="{{ form_data.city }}" selected>{{ form_data.city }}</option>
+                            {% endif %}
+                        </select>
+                        <div class="error-message" id="city_error"></div>
+                    </div>
+
+                    <!-- Barangay -->
+                    <div class="input-group">
+                        <label for="barangay" class="input-label">Barangay</label>
+                        <select id="barangay" name="barangay" class="modern-input" required>
+                            {% if form_data.barangay %}
+                                <option value="{{ form_data.barangay }}" selected>{{ form_data.barangay }}</option>
+                            {% endif %}
+                        </select>
+                        <div class="error-message" id="barangay_error"></div>
+                    </div>
+
+                    <!-- ZIP Code -->
+                    <div class="input-group">
+                        <label for="zip_code" class="input-label">ZIP Code</label>
+                        <input type="text" id="zip_code" name="zip_code" class="modern-input"
+                               placeholder="Auto-calculated ZIP code" readonly value="{{ form_data.zip_code or '' }}">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Account Security Section -->
+            <div class="form-section">
+                <div class="section-header">
+                    <div class="section-icon">🔐</div>
+                    <h3>Account Security</h3>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Username -->
+                    <div class="input-group">
+                        <label for="username" class="input-label">Username</label>
+                        <input type="text" id="username" name="username" class="modern-input"
+                               placeholder="johndoe" value="{{ form_data.username or '' }}" required
+                               minlength="3" maxlength="30" pattern="[a-zA-Z0-9_]+">
+                        <div class="error-message" id="username_error"></div>
+                    </div>
+
+                    <!-- Email -->
+                    <div class="input-group">
+                        <label for="email" class="input-label">Email Address</label>
+                        <input type="email" id="email" name="email" class="modern-input"
+                               placeholder="john@example.com" value="{{ form_data.email or '' }}" required>
+                        <div class="error-message" id="email_error"></div>
+                    </div>
+
+                    <!-- Password -->
+                    <div class="input-group">
+                        <label for="password" class="input-label">Password</label>
+                        <input type="password" id="password" name="password" class="modern-input"
+                               placeholder="••••••••" required minlength="8" value="{{ form_data.password or '' }}">
+                        <div class="error-message" id="password_error"></div>
+                    </div>
+
+                    <!-- Confirm Password -->
+                    <div class="input-group">
+                        <label for="confirm_password" class="input-label">Confirm Password</label>
+                        <input type="password" id="confirm_password" name="confirm_password"
+                               class="modern-input" placeholder="••••••••" required value="{{ form_data.confirm_password or '' }}">
+                        <div class="error-message" id="confirm_password_error"></div>
+                    </div>
+                </div>
+
+                <!-- Password Rules -->
+                <div class="password-rules">
+                    <div class="rule-item">
+                        <div class="rule-check">✓</div>
+                        <span>At least 8 characters long</span>
+                    </div>
+                    <div class="rule-item">
+                        <div class="rule-check">✓</div>
+                        <span>Contains uppercase, lowercase, and numbers</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="submit-btn">
+                <span class="btn-content">
+                    <span class="btn-text">Create Account</span>
+                    <span class="btn-arrow">→</span>
+                </span>
+                <div class="btn-loader" style="display: none;">
+                    <div class="loader"></div>
+                    <span>Creating Account...</span>
+                </div>
+            </button>
+        </form>
+
+        <!-- Login Prompt -->
+        <div class="login-prompt">
+            <p>Already have an account? <a href="{{ url_for('auth.login') }}" class="login-link">Sign in here</a></p>
+        </div>
+    </div>
+</div>
+
+<!-- JS Validation Script -->
+<script src="{{ url_for('static', filename='js/register-validation.js') }}"></script>
+{% endblock %}
