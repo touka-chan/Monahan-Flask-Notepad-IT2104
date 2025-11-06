@@ -352,8 +352,8 @@
                 Are you sure you want to update your profile information? These changes will be saved immediately.
             </p>
             <div class="confirmation-actions">
-                <button class="cancel-confirmation-btn" onclick="hideUpdateConfirmation()">Cancel</button>
-                <button class="confirm-edit-btn" onclick="submitProfileForm()">Update Profile</button>
+                <button type="button" class="cancel-confirmation-btn" onclick="hideUpdateConfirmation()">Cancel</button>
+                <button type="button" class="confirm-edit-btn" onclick="submitProfileForm()">Update Profile</button>
             </div>
         </div>
     </div>
@@ -369,8 +369,8 @@
                 Are you sure you want to reset all changes? All unsaved modifications will be lost.
             </p>
             <div class="confirmation-actions">
-                <button class="cancel-confirmation-btn" onclick="hideResetConfirmation()">Cancel</button>
-                <button class="confirm-edit-btn" onclick="resetFormToOriginal()">Reset Changes</button>
+                <button type="button" class="cancel-confirmation-btn" onclick="hideResetConfirmation()">Cancel</button>
+                <button type="button" class="confirm-edit-btn" onclick="resetFormToOriginal()">Reset Changes</button>
             </div>
         </div>
     </div>
@@ -386,8 +386,8 @@
                 Are you sure you want to log out of your account?
             </p>
             <div class="confirmation-actions">
-                <button class="cancel-confirmation-btn" onclick="hideLogoutConfirmation()">Cancel</button>
-                <button class="confirm-edit-btn" onclick="confirmLogout()">Logout</button>
+                <button type="button" class="cancel-confirmation-btn" onclick="hideLogoutConfirmation()">Cancel</button>
+                <button type="button" class="confirm-edit-btn" onclick="confirmLogout()">Logout</button>
             </div>
         </div>
     </div>
@@ -416,7 +416,28 @@
 
             // Calculate age on page load
             calculateAge();
+
+            // Add event listeners for modal buttons
+            setupModalEventListeners();
         });
+
+        function setupModalEventListeners() {
+            // Add click event listeners to all modal buttons to prevent form submission
+            document.querySelectorAll('.modal-overlay button').forEach(button => {
+                button.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                });
+            });
+
+            // Close modal when clicking outside
+            document.querySelectorAll('.modal-overlay').forEach(modal => {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        this.classList.remove('active');
+                    }
+                });
+            });
+        }
 
         function initializeAddressDropdowns() {
             const province = "{{ user.address.province }}";
@@ -593,6 +614,9 @@
 
         // Reset form to original values
         function resetFormToOriginal() {
+            console.log('Resetting form to original values...');
+            
+            // Reset basic fields
             document.getElementById('first_name').value = originalFormData.first_name;
             document.getElementById('middle_name').value = originalFormData.middle_name;
             document.getElementById('last_name').value = originalFormData.last_name;
@@ -600,24 +624,42 @@
             document.getElementById('contact').value = originalFormData.contact;
             document.getElementById('email').value = originalFormData.email;
             
-            // Reset address fields
-            document.getElementById('province').value = originalFormData.province;
-            loadCities();
+            // Reset province and trigger city loading
+            const provinceSelect = document.getElementById('province');
+            provinceSelect.value = originalFormData.province;
             
-            // Wait for cities to load, then set city and barangay
-            setTimeout(() => {
-                document.getElementById('city').value = originalFormData.city;
-                loadBarangays();
-                
-                setTimeout(() => {
-                    document.getElementById('barangay').value = originalFormData.barangay;
-                    document.getElementById('zip_code').value = originalFormData.zip_code;
-                }, 100);
-            }, 100);
+            // Reset city dropdown
+            const citySelect = document.getElementById('city');
+            citySelect.innerHTML = '<option value="">Select City/Municipality</option>';
+            if (originalFormData.city) {
+                const option = document.createElement('option');
+                option.value = originalFormData.city;
+                option.textContent = originalFormData.city;
+                option.selected = true;
+                citySelect.appendChild(option);
+            }
+            
+            // Reset barangay dropdown
+            const barangaySelect = document.getElementById('barangay');
+            barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
+            if (originalFormData.barangay) {
+                const option = document.createElement('option');
+                option.value = originalFormData.barangay;
+                option.textContent = originalFormData.barangay;
+                option.selected = true;
+                barangaySelect.appendChild(option);
+            }
+            
+            // Reset zip code
+            document.getElementById('zip_code').value = originalFormData.zip_code;
             
             // Recalculate age
             calculateAge();
+            
+            // Hide the modal
             hideResetConfirmation();
+            
+            console.log('Form reset completed');
         }
 
         // Auto-hide toast

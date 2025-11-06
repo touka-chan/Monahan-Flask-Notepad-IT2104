@@ -1049,6 +1049,111 @@
       "last_login": null,
       "is_active": true,
       "login_attempts": 0
+    },
+    {
+      "username": "Lanzz00",
+      "password_hash": "scrypt:32768:8:1$BFFZ3c4PCWOtJw22$2584824c0b1b995667c167edf04826cd4f8f4bf7bbcb2074038ee69176d112d2efabd2d3f4fcdfbcd8fdeb23c6d32334c019da96c8887886649a66b9d001be8c",
+      "first_name": "Lanzz",
+      "middle_name": "",
+      "last_name": "assasd",
+      "dob": "2001-12-12",
+      "age": 23,
+      "contact": "9462568795",
+      "address": {
+        "province": "Laguna",
+        "city": "Luisiana",
+        "barangay": "San Antonio",
+        "zip_code": "4032"
+      },
+      "email": "lanz@gmail.co",
+      "created_at": "2025-11-06T10:01:07.104285",
+      "last_login": null,
+      "is_active": true,
+      "login_attempts": 0
+    },
+    {
+      "username": "Bradly0010",
+      "password_hash": "scrypt:32768:8:1$6kpBszxsOnyQGEZk$66450abcccf7274def8a8a7b7862f46bb60eed9f08b0875b78ee462ba507590284a990142368db802c0057c11d4092832d1a0bd292aebe700b4c9a6dd39adf3c",
+      "first_name": "Pogiako",
+      "middle_name": "",
+      "last_name": "Akoulit",
+      "dob": "2001-12-12",
+      "age": 23,
+      "contact": "9865789456",
+      "address": {
+        "barangay": "San Antonio",
+        "city": "Luisiana",
+        "province": "Laguna",
+        "zip_code": "4032"
+      },
+      "email": "bradly0010@gmail.co",
+      "created_at": "2025-11-06T10:07:11.664564",
+      "last_login": null,
+      "is_active": true,
+      "login_attempts": 0
+    },
+    {
+      "username": "Supermanako",
+      "password_hash": "scrypt:32768:8:1$TyLKz8gOPy8sHkGu$3f00f4951710eae908d2fa34b0b9603c1677a6e0d67690013645ca17575779367d23c9e5b50057823708f2117db2c0aab83209bd36e0a41b95348058f857ec48",
+      "first_name": "asdasdasd",
+      "middle_name": "",
+      "last_name": "sadasdasda",
+      "dob": "2001-12-12",
+      "age": 23,
+      "contact": "9658945264",
+      "address": {
+        "province": "Laguna",
+        "city": "Luisiana",
+        "barangay": "San Antonio",
+        "zip_code": "4032"
+      },
+      "email": "supermanako@gmail.com",
+      "created_at": "2025-11-06T10:14:39.298204",
+      "last_login": null,
+      "is_active": true,
+      "login_attempts": 0
+    },
+    {
+      "username": "Bradly9810",
+      "password_hash": "scrypt:32768:8:1$jytgrNXfd5yjupcO$060c084bfcc97f0648b6bbe76354e80824a04d1d1d10804c414cb845208421ca6bb288beccae6106c96d091539d0bf43b5efae6af881372eebcd46f4d82788b2",
+      "first_name": "asdsadasdsa",
+      "middle_name": "",
+      "last_name": "sadsadasdas",
+      "dob": "2001-12-12",
+      "age": 23,
+      "contact": "9565645648",
+      "address": {
+        "province": "Laguna",
+        "city": "Luisiana",
+        "barangay": "San Antonio",
+        "zip_code": "4032"
+      },
+      "email": "asdasdas@gmail.com",
+      "created_at": "2025-11-06T10:23:01.506022",
+      "last_login": null,
+      "is_active": true,
+      "login_attempts": 0
+    },
+    {
+      "username": "Superman00",
+      "password_hash": "scrypt:32768:8:1$D8TzUTBjfjXrslMs$72ef6ac8aafe14b5823b416530879770e466fa83c8fad9dc697001810d2742109be3c69391b8f34c14e4e8f73ac79ee8a26fa9853eca0eb92e2901417fb336b5",
+      "first_name": "Lance",
+      "middle_name": "",
+      "last_name": "Bradly",
+      "dob": "2001-12-12",
+      "age": 23,
+      "contact": "9665789565",
+      "address": {
+        "barangay": "Barangay VI",
+        "city": "Tanza",
+        "province": "Cavite",
+        "zip_code": "4108"
+      },
+      "email": "monahanlance0023@gmail.com",
+      "created_at": "2025-11-06T10:25:33.936015",
+      "last_login": null,
+      "is_active": true,
+      "login_attempts": 0
     }
   ]
 }

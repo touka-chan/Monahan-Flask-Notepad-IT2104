@@ -191,7 +191,7 @@ def register():
                 flash(error, "danger")
             return render_template("register.html", form_data=form_data)
 
-        # Validate name fields
+        # Validate name fields with stricter rules
         name_fields = {
             "first_name": "First name",
             "last_name": "Last name", 
@@ -207,38 +207,55 @@ def register():
                         return render_template("register.html", form_data=form_data)
                     continue
                 
-                if not value.replace(" ", "").isalpha():
-                    flash(f"{display_name} must contain only letters and spaces.", "danger")
+                # Check for repeated characters (max 2 consecutive same characters)
+                if re.search(r'(.)\1{2,}', value.replace(" ", "")):
+                    flash(f"{display_name} cannot contain more than 2 consecutive repeated characters.", "danger")
                     return render_template("register.html", form_data=form_data)
                 
+                # Check for alphabetical characters only
+                if not value.replace(" ", "").replace(".", "").replace("-", "").replace("'", "").isalpha():
+                    flash(f"{display_name} must contain only letters, spaces, periods, hyphens, and apostrophes.", "danger")
+                    return render_template("register.html", form_data=form_data)
+                
+                # Check length
                 if len(value) > 50:
                     flash(f"{display_name} too long (max 50 characters)", "danger")
                     return render_template("register.html", form_data=form_data)
                 
-                if field in ["first_name", "last_name"] and len(value) < 5:
-                    flash(f"{display_name} must be at least 5 characters long.", "danger")
+                # Required fields minimum length
+                if field in ["first_name", "last_name"] and len(value) < 2:
+                    flash(f"{display_name} must be at least 2 characters long.", "danger")
                     return render_template("register.html", form_data=form_data)
                 
-                if re.search(r'(.)\1{3,}', value.replace(" ", "")):
-                    flash(f"{display_name} cannot contain repeated characters.", "danger")
-                    return render_template("register.html", form_data=form_data)
-                
+                # Check for single character names
                 if len(value.replace(" ", "")) == 1:
                     flash(f"{display_name} must be more than one character.", "danger")
                     return render_template("register.html", form_data=form_data)
                 
+                # Check for sufficient character diversity
                 unique_chars = len(set(value.replace(" ", "").lower()))
                 if unique_chars < 2:
                     flash(f"{display_name} must contain at least 2 different letters.", "danger")
                     return render_template("register.html", form_data=form_data)
                 
+                # Check for consecutive spaces
                 if "  " in value:
                     flash(f"{display_name} cannot contain consecutive spaces.", "danger")
                     return render_template("register.html", form_data=form_data)
                 
+                # Check for leading/trailing spaces
                 if value != value.strip():
                     flash(f"{display_name} cannot have leading or trailing spaces.", "danger")
                     return render_template("register.html", form_data=form_data)
+                
+                # Check for invalid patterns (like "aaa", "abcabc", etc.)
+                cleaned_value = value.replace(" ", "").lower()
+                if len(cleaned_value) >= 3:
+                    # Check for repeated sequences
+                    for i in range(len(cleaned_value) - 2):
+                        if cleaned_value[i] == cleaned_value[i+1] == cleaned_value[i+2]:
+                            flash(f"{display_name} contains invalid character patterns.", "danger")
+                            return render_template("register.html", form_data=form_data)
 
         # Validate date of birth
         try:
@@ -282,7 +299,7 @@ def register():
             flash("Please enter a valid contact number.", "danger")
             return render_template("register.html", form_data=form_data)
 
-        # Validate username
+        # Validate username with stricter rules
         if len(username) < 5:
             flash("Username must be at least 5 characters long.", "danger")
             return render_template("register.html", form_data=form_data)
@@ -293,11 +310,14 @@ def register():
             flash("Username can only contain letters, numbers, and underscores.", "danger")
             return render_template("register.html", form_data=form_data)
         
-        if re.search(r'(.)\1{3,}', username):
-            flash("Username cannot contain repeated characters.", "danger")
+        # Stricter repeated character check for username
+        if re.search(r'(.)\1{2,}', username):
+            flash("Username cannot contain more than 2 consecutive repeated characters.", "danger")
             return render_template("register.html", form_data=form_data)
         
+        # Check for sequential patterns
         if len(username) >= 3:
+            # Sequential letters check
             if any(
                 ord(username[i].lower()) + 1 == ord(username[i+1].lower()) and 
                 ord(username[i+1].lower()) + 1 == ord(username[i+2].lower())
@@ -307,6 +327,7 @@ def register():
                 flash("Username cannot contain sequential letters.", "danger")
                 return render_template("register.html", form_data=form_data)
             
+            # Sequential numbers check
             if any(
                 username[i].isdigit() and username[i+1].isdigit() and username[i+2].isdigit() and
                 int(username[i]) + 1 == int(username[i+1]) and 
@@ -315,6 +336,14 @@ def register():
             ):
                 flash("Username cannot contain sequential numbers.", "danger")
                 return render_template("register.html", form_data=form_data)
+        
+        # Check for repeated patterns in username
+        if len(username) >= 4:
+            for i in range(len(username) - 3):
+                pattern = username[i:i+2]
+                if pattern == username[i+2:i+4]:
+                    flash("Username cannot contain repeated patterns.", "danger")
+                    return render_template("register.html", form_data=form_data)
         
         generic_usernames = ["user", "admin", "test", "demo", "guest", "username", "account", 
                            "root", "system", "manager", "operator", "support", "help", "info"]
@@ -326,7 +355,7 @@ def register():
             flash("Username cannot start or end with an underscore.", "danger")
             return render_template("register.html", form_data=form_data)
 
-        # Validate email
+        # Enhanced email validation
         if not is_valid_email(email):
             flash("Please enter a valid email address.", "danger")
             return render_template("register.html", form_data=form_data)
@@ -338,10 +367,12 @@ def register():
         
         local_part, domain = email_parts
         
+        # Validate local part
         if not local_part or len(local_part) > 64:
             flash("Invalid email local part.", "danger")
             return render_template("register.html", form_data=form_data)
         
+        # Enhanced domain validation
         if not domain or '.' not in domain or domain.startswith('.') or domain.endswith('.'):
             flash("Invalid email domain.", "danger")
             return render_template("register.html", form_data=form_data)
@@ -351,19 +382,50 @@ def register():
             flash("Invalid email domain extension.", "danger")
             return render_template("register.html", form_data=form_data)
         
+        # Check for invalid single-character domains like "cm", "om", "c", "m"
+        invalid_single_char_domains = ['c', 'm', 'o', 'cm', 'om', 'c m', 'o m']
+        if any(part.lower() in invalid_single_char_domains for part in domain_parts):
+            flash("Please use a valid email domain.", "danger")
+            return render_template("register.html", form_data=form_data)
+        
+        # Check for domains with spaces or invalid formats
+        if any(' ' in part for part in domain_parts):
+            flash("Email domain cannot contain spaces.", "danger")
+            return render_template("register.html", form_data=form_data)
+        
+        # Validate TLD (Top Level Domain)
         tld = domain_parts[-1]
         if len(tld) < 2:
             flash("Invalid email domain extension.", "danger")
+            return render_template("register.html", form_data=form_data)
+        
+        # Common valid TLDs and educational/corporate domains
+        common_valid_tlds = ['com', 'org', 'net', 'edu', 'gov', 'ph', 'info', 'biz', 'co']
+        common_educational = ['edu', 'ac', 'school', 'university', 'college']
+        common_corporate = ['com', 'org', 'net', 'biz', 'co', 'inc', 'corp']
+        
+        # Check if domain appears to be valid
+        is_valid_domain = (
+            len(tld) >= 2 and
+            any(valid_tld in domain.lower() for valid_tld in common_valid_tlds) or
+            any(edu in domain.lower() for edu in common_educational) or
+            any(corp in domain.lower() for corp in common_corporate)
+        )
+        
+        if not is_valid_domain:
+            flash("Please use a valid email domain from recognized providers.", "danger")
             return render_template("register.html", form_data=form_data)
 
         if len(email) > 100:
             flash("Email address too long (max 100 characters)", "danger")
             return render_template("register.html", form_data=form_data)
         
+        # Enhanced disposable domains list
         disposable_domains = [
             "tempmail.com", "throwaway.com", "fake.com", "example.com", "mailinator.com", 
             "guerrillamail.com", "10minutemail.com", "trashmail.com", "yopmail.com",
-            "temp-mail.org", "fakeinbox.com", "sharklasers.com", "getairmail.com"
+            "temp-mail.org", "fakeinbox.com", "sharklasers.com", "getairmail.com",
+            "disposableemail.com", "throwawaymail.com", "tempemail.com"
         ]
         email_domain = email.split('@')[1] if '@' in email else ''
         if email_domain in disposable_domains:
